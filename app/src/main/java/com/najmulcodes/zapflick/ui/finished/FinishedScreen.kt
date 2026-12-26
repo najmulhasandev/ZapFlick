@@ -1,5 +1,6 @@
 package com.najmulcodes.zapflick.ui.finished
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -180,15 +181,22 @@ fun FinishedScreen(
                         textAlign = TextAlign.Center,
                     )
                 }
-            } else if (current.asGrid) {
+            } else Column(Modifier.padding(padding).fillMaxSize()) {
+                var folder by rememberSaveable { mutableStateOf(LibraryFolder.ALL) }
+                // While selecting, show everything, so "Select all" never touches files you cannot see.
+                val shown = if (current.selection.isSelecting) current.items else current.items.filter(folder::contains)
+                if (!current.selection.isSelecting) {
+                    FolderRow(current.items, folder, onSelect = { folder = it }, Modifier.padding(horizontal = 12.dp))
+                }
+                if (current.asGrid) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
-                    modifier = Modifier.padding(padding).fillMaxSize(),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(current.items, key = { it.id }) { item ->
+                    items(shown, key = { it.id }) { item ->
                         FinishedTile(
                             item = item,
                             selected = item.id in current.selection.selected,
@@ -203,11 +211,11 @@ fun FinishedScreen(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.padding(padding).fillMaxSize(),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(current.items, key = { it.id }) { item ->
+                    items(shown, key = { it.id }) { item ->
                         FinishedTile(
                             item = item,
                             selected = item.id in current.selection.selected,
@@ -219,6 +227,7 @@ fun FinishedScreen(
                             onDelete = { confirmDelete = listOf(item) },
                         )
                     }
+                }
                 }
             }
         }
