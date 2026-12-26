@@ -60,6 +60,8 @@ class YoutubeDlEngine @Inject constructor(
     private val updateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    private val infoCache = InfoCache()
+
     @Volatile
     private var initialized = false
 
@@ -81,7 +83,7 @@ class YoutubeDlEngine @Inject constructor(
                 } catch (e: Exception) {
                     throw DownloadException(DownloadError.Unknown(e.message), e)
                 }
-                deleteStaleCookieFiles()
+                deleteStaleTempFiles()
                 cachedVersion = readVersion()
             }
             // Inside the lock on purpose: nothing starts on a half-updated yt-dlp.
@@ -126,31 +128,20 @@ class YoutubeDlEngine @Inject constructor(
     ): Result<File> = withFreshExtractor { downloadOnce(request, workDir, onProgress) }
 
     private suspend fun lookupMetadata(url: String): Result<VideoMetadata> = guarded("lookup", url) {
-        initialize()
-        awaitUpdateIdle()
-        val request = YoutubeDLRequest(url).apply {
-            addOption("--no-playlist")
-            add(YtDlpOptions.networkOptions())
-        }
-        val cookieFile = request.applySession(url)
-        try {
-            val info = YoutubeDL.getInstance().getInfo(request)
-            val rawDuration: Int? = info.duration
-            VideoMetadata(
-                sourceUrl = url,
-                title = info.title?.takeIf { it.isNotBlank() } ?: url,
-                thumbnailUrl = info.thumbnail?.takeIf { it.isNotBlank() },
-                durationSeconds = rawDuration?.takeIf { it > 0 }?.toLong(),
-                uploader = info.uploader?.takeIf { it.isNotBlank() },
-            )
-        } finally {
-            cookieFile?.delete()
-        }
+        MetadataParser.parse(url, lookupInfo(url))
     }
 
     private suspend fun lookupFormats(url: String): Result<AvailableFormats> = guarded("formats", url) {
+        FormatListParser.parse(lookupInfo(url))
+    }
+
+    /** One yt-dlp lookup serves the title, the quality list and the download. */
+    private suspend fun lookupInfo(url: String): String {
         initialize()
         awaitUpdateIdle()
+        val key = infoKey(url)
+        infoCache.get(key)?.let { return it }
+
         val request = YoutubeDLRequest(url).apply {
             addOption("--dump-single-json")
             addOption("--no-playlist")
@@ -160,11 +151,14 @@ class YoutubeDlEngine @Inject constructor(
         val cookieFile = request.applySession(url)
         try {
             val response = YoutubeDL.getInstance().execute(request, UUID.randomUUID().toString()) { _, _, _ -> }
-            FormatListParser.parse(response.out)
+            return response.out.also { infoCache.put(key, it) }
         } finally {
             cookieFile?.delete()
         }
     }
+
+    /** Signing in or out in the browser changes what a site returns, so cookies are part of the key. */
+    private fun infoKey(url: String): String = "$url#${sessions.forUrl(url)?.cookies.hashCode()}"
 
     private suspend fun downloadOnce(
         request: DownloadRequest,
@@ -173,6 +167,36 @@ class YoutubeDlEngine @Inject constructor(
     ): Result<File> = guarded("download", request.url) {
         initialize()
         awaitUpdateIdle()
+        val key = infoKey(request.url)
+        val cachedInfo = infoCache.get(key)
+        if (cachedInfo == null) {
+            runDownload(request, workDir, null, onProgress)
+        } else {
+            try {
+                runDownload(request, workDir, cachedInfo, onProgress)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: YoutubeDL.CanceledException) {
+                throw e
+            } catch (e: Exception) {
+                // The saved links may have expired: look the page up again, once.
+                infoCache.remove(key)
+                runDownload(request, workDir, null, onProgress)
+            }
+        }
+
+        workDir.listFiles().orEmpty()
+            .filter { it.isFile && it.extension.lowercase() !in TEMP_EXTENSIONS }
+            .maxByOrNull { it.length() }
+            ?: throw DownloadException(DownloadError.Unknown("yt-dlp produced no output file"))
+    }
+
+    private suspend fun runDownload(
+        request: DownloadRequest,
+        workDir: File,
+        info: String?,
+        onProgress: (DownloadProgress) -> Unit,
+    ) {
         val processId = UUID.randomUUID().toString()
         val ytRequest = YoutubeDLRequest(request.url).apply {
             add(
@@ -184,6 +208,12 @@ class YoutubeDlEngine @Inject constructor(
             )
         }
         val cookieFile = ytRequest.applySession(request.url)
+        val infoFile = info?.let { json ->
+            File(context.cacheDir, "$INFO_PREFIX$processId.json").also {
+                it.writeText(json)
+                ytRequest.addOption("--load-info-json", it.absolutePath)
+            }
+        }
 
         try {
             coroutineScope {
@@ -210,12 +240,8 @@ class YoutubeDlEngine @Inject constructor(
             }
         } finally {
             cookieFile?.delete()
+            infoFile?.delete()
         }
-
-        workDir.listFiles().orEmpty()
-            .filter { it.isFile && it.extension.lowercase() !in TEMP_EXTENSIONS }
-            .maxByOrNull { it.length() }
-            ?: throw DownloadException(DownloadError.Unknown("yt-dlp produced no output file"))
     }
 
     // ---- keeping yt-dlp current -------------------------------------------------------------
@@ -228,6 +254,7 @@ class YoutubeDlEngine @Inject constructor(
             YtDlpChannel.NIGHTLY -> YoutubeDL.UpdateChannel.NIGHTLY
         }
         val status = library.updateYoutubeDL(context, libraryChannel)
+        infoCache.clear()
         val version = library.version(context)
         return if (status == YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE) {
             YtDlpUpdate.AlreadyLatest(version)
@@ -311,8 +338,11 @@ class YoutubeDlEngine @Inject constructor(
         }
     }
 
-    private fun deleteStaleCookieFiles() {
-        context.cacheDir.listFiles { file -> file.name.startsWith(COOKIE_PREFIX) }?.forEach { it.delete() }
+    /** Both kinds can hold session data, so none may outlive a killed process. */
+    private fun deleteStaleTempFiles() {
+        context.cacheDir
+            .listFiles { file -> file.name.startsWith(COOKIE_PREFIX) || file.name.startsWith(INFO_PREFIX) }
+            ?.forEach { it.delete() }
     }
 
     private fun YoutubeDLRequest.add(options: List<YtDlpOption>) {
@@ -344,6 +374,7 @@ class YoutubeDlEngine @Inject constructor(
     private companion object {
         val TEMP_EXTENSIONS = setOf("part", "ytdl", "tmp", "temp")
         const val COOKIE_PREFIX = "cookies-"
+        const val INFO_PREFIX = "info-"
         const val PREFS = "zapflick_ytdlp"
         const val KEY_LAST_UPDATE_OK = "last_update_ok"
         const val KEY_LAST_UPDATE_TRY = "last_update_try"
