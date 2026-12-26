@@ -134,8 +134,8 @@
     <string name="nav_home">Home</string>
     <string name="nav_progress">Downloads</string>
     <string name="nav_finished">Library</string>
-    <string name="progress_title">PROGRESS</string>
-    <string name="finished_title">FINISHED</string>
+    <string name="progress_title">Downloads</string>
+    <string name="finished_title">Library</string>
     <string name="private_title">Private folder</string>
     <string name="settings_title">Settings</string>
     <string name="progress_empty">No history</string>
@@ -148,11 +148,11 @@
     <string name="how_to_download">How to Download</string>
     <string name="how_to_title">How to download</string>
     <string name="how_to_step1_title">Open the video page</string>
-    <string name="how_to_step1_body">Visit the site in the Tab screen, or share a link to ZapFlick from another app.</string>
+    <string name="how_to_step1_body">Visit the site in the Browse tab, or share a link to ZapFlick from another app.</string>
     <string name="how_to_step2_title">Tap Download</string>
     <string name="how_to_step2_body">ZapFlick looks for the video on the page. Choose the quality you want.</string>
-    <string name="how_to_step3_title">Follow it in Progress</string>
-    <string name="how_to_step3_body">Downloads keep running in the background. Finished videos are in the Finished tab.</string>
+    <string name="how_to_step3_title">Follow it in Downloads</string>
+    <string name="how_to_step3_body">Downloads keep running in the background. Finished videos are in Library.</string>
     <string name="tab_search_hint">Search or type URL</string>
     <string name="tab_search_go">Go</string>
     <string name="tab_recent_sites">Recently used websites</string>
@@ -196,7 +196,7 @@
     <string name="finished_needs_pin_body">The private folder needs a PIN. Set one now, then move your files.</string>
     <string name="finished_set_pin">Set PIN</string>
     <string name="finished_app_storage_note">This file is kept in ZapFlick\'s own storage, so other apps cannot open it.</string>
-    <string name="private_empty">Nothing in the private folder yet. Select files in Finished and use the lock button.</string>
+    <string name="private_empty">Nothing in the private folder yet. Select files in Library and use the lock button.</string>
     <string name="private_lock_now">Lock now</string>
     <string name="private_restore">Restore</string>
     <string name="player_unavailable">This file is not available.</string>
