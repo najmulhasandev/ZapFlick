@@ -1,6 +1,9 @@
 package com.najmulcodes.zapflick
 
+import android.animation.ValueAnimator
 import android.content.Intent
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.najmulcodes.zapflick.ui.IntroSplash
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -37,7 +40,11 @@ class MainActivity : FragmentActivity() {
             incomingShare = sharedTextFrom(intent)
             openProgress = intent?.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false) == true
         }
+        // Only for a plain launch from the icon: shares and notifications go straight to their screen.
+        val playIntro = savedInstanceState == null && intent?.action == Intent.ACTION_MAIN && !openProgress &&
+            ValueAnimator.areAnimatorsEnabled()
         setContent {
+            var showIntro by rememberSaveable { mutableStateOf(playIntro) }
             val settings by settingsRepository.settings.collectAsState()
             val dark = when (settings.theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -57,6 +64,7 @@ class MainActivity : FragmentActivity() {
                     onOpenProgressConsumed = { openProgress = false },
                     secureScreens = settings.secureScreens,
                 )
+                if (showIntro) IntroSplash(onFinished = { showIntro = false })
             }
         }
     }

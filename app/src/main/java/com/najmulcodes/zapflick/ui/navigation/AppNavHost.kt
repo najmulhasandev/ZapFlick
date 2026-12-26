@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
@@ -116,7 +117,7 @@ fun AppNavHost(
                 Surface(
                     modifier = Modifier
                         .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -155,7 +156,9 @@ fun AppNavHost(
                                     Icon(painterResource(item.icon), contentDescription = null)
                                 }
                             },
-                            label = { Text(stringResource(item.label)) },
+                            label = {
+                                Text(stringResource(item.label), fontSize = 12.sp, letterSpacing = 0.sp, maxLines = 1, softWrap = false)
+                            },
                         )
                     }
                 }
