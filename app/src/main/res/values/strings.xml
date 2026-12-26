@@ -265,7 +265,7 @@
     <string name="settings_block_ads">Block ads</string>
     <string name="settings_block_ads_body">Stops ad and tracker requests while you browse.</string>
     <string name="settings_recent_sites">Recently used websites</string>
-    <string name="settings_recent_sites_body">Remember visited sites and show them on the Tab page.</string>
+    <string name="settings_recent_sites_body">Remember visited sites and show them on the Home page.</string>
     <string name="settings_search_engine">Search engine</string>
     <string name="engine_google">Google</string>
     <string name="engine_duckduckgo">DuckDuckGo</string>

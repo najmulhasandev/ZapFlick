@@ -110,6 +110,8 @@ fun NewTabPage(
             keyboardActions = KeyboardActions(onGo = { submit() }),
         )
 
+        StorageCard()
+
         val tiles: List<FavoriteSite?> = favorites + null
         Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
             tiles.chunked(GRID_COLUMNS).forEach { row ->
@@ -132,8 +134,6 @@ fun NewTabPage(
                 }
             }
         }
-
-        StorageCard()
 
         if (recents.isNotEmpty()) {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
