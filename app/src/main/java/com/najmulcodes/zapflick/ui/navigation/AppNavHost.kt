@@ -58,9 +58,10 @@ private enum class BarItem(val label: Int, @DrawableRes val icon: Int) {
     HOME(R.string.nav_home, R.drawable.ic_nav_home),
     DOWNLOADS(R.string.nav_progress, R.drawable.ic_nav_downloads),
     LIBRARY(R.string.nav_finished, R.drawable.ic_nav_library),
+    SETTINGS(R.string.nav_settings, R.drawable.ic_nav_settings),
 }
 
-private val BAR_ROUTES = setOf(Routes.TAB, Routes.PROGRESS, Routes.FINISHED)
+private val BAR_ROUTES = setOf(Routes.TAB, Routes.PROGRESS, Routes.FINISHED, Routes.SETTINGS)
 
 /** Opens a bottom-bar destination, keeping its own back stack so returning to it restores where you were. */
 private fun NavHostController.switchTo(route: String) {
@@ -113,6 +114,7 @@ fun AppNavHost(
                                 BarItem.HOME -> current == Routes.TAB && onStartPage
                                 BarItem.DOWNLOADS -> current == Routes.PROGRESS
                                 BarItem.LIBRARY -> current == Routes.FINISHED
+                                BarItem.SETTINGS -> current == Routes.SETTINGS
                             },
                             onClick = {
                                 when (item) {
@@ -126,6 +128,7 @@ fun AppNavHost(
                                     }
                                     BarItem.DOWNLOADS -> navController.switchTo(Routes.PROGRESS)
                                     BarItem.LIBRARY -> navController.switchTo(Routes.FINISHED)
+                                    BarItem.SETTINGS -> navController.switchTo(Routes.SETTINGS)
                                 }
                             },
                             icon = {
@@ -153,7 +156,7 @@ fun AppNavHost(
                 TabScreen(
                     incomingShare = incomingShare,
                     onShareConsumed = onShareConsumed,
-                    onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+                    onOpenSettings = { navController.switchTo(Routes.SETTINGS) },
                     onOpenProgress = { navController.switchTo(Routes.PROGRESS) },
                     onFullscreenChange = { fullscreenVideo = it },
                     onTypingChange = { typingAddress = it },

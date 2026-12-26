@@ -88,6 +88,12 @@ fun NewTabPage(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(painterResource(R.drawable.noirframe_mark), contentDescription = null, modifier = Modifier.size(72.dp))
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.brand_tagline), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -126,6 +132,8 @@ fun NewTabPage(
                 }
             }
         }
+
+        StorageCard()
 
         if (recents.isNotEmpty()) {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

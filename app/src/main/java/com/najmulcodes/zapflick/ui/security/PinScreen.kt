@@ -1,5 +1,7 @@
 package com.najmulcodes.zapflick.ui.security
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,6 +61,7 @@ fun PinScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier.padding(top = 48.dp),
         ) {
+            Image(painterResource(R.drawable.vault_shield), contentDescription = null, modifier = Modifier.size(120.dp))
             Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
             Dots(filled = state.entry.digits.length)
             Text(
