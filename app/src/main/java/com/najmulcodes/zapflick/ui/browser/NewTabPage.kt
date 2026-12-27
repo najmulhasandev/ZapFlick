@@ -1,5 +1,8 @@
 package com.najmulcodes.zapflick.ui.browser
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -62,6 +65,10 @@ private const val GRID_COLUMNS = 4
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NewTabPage(
+    home: Boolean,
+    onOpenLibrary: () -> Unit,
+    onOpenVault: () -> Unit,
+    onPlay: (Long) -> Unit,
     favorites: List<FavoriteSite>,
     recents: List<HistoryEntry>,
     onSubmit: (String) -> Unit,
@@ -83,14 +90,24 @@ fun NewTabPage(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .padding(horizontal = 16.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(painterResource(R.drawable.noirframe_mark), contentDescription = null, modifier = Modifier.size(72.dp))
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+            val logo = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                R.drawable.noirframe_lockup_titanium
+            } else {
+                R.drawable.noirframe_lockup_flat
+            }
+            Image(
+                painterResource(logo),
+                contentDescription = stringResource(R.string.app_name),
+                modifier = Modifier.widthIn(max = 236.dp).fillMaxWidth().aspectRatio(1600f / 380f),
+            )
+            Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.brand_tagline), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
@@ -99,7 +116,11 @@ fun NewTabPage(
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            shape = RoundedCornerShape(32.dp),
+            shape = RoundedCornerShape(24.dp),
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            ),
             placeholder = { Text(stringResource(R.string.tab_search_hint)) },
             trailingIcon = {
                 IconButton(onClick = submit) {
@@ -110,7 +131,10 @@ fun NewTabPage(
             keyboardActions = KeyboardActions(onGo = { submit() }),
         )
 
-        StorageCard()
+        if (home) {
+            StorageCard()
+            HomeCollections(onOpenLibrary, onOpenVault, onPlay)
+        }
 
         val tiles: List<FavoriteSite?> = favorites + null
         Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {

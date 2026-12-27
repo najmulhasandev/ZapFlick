@@ -76,7 +76,7 @@ class FinishedViewModel @Inject constructor(
             storage = space,
             hasNewPrivate = privateCount > prefs.privateSeenCount,
         ) as FinishedUiState
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), FinishedUiState.Loading)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(0, 0), FinishedUiState.Loading)
 
     private val _events = Channel<FinishedEvent>(Channel.BUFFERED)
     val events: Flow<FinishedEvent> = _events.receiveAsFlow()
@@ -141,7 +141,4 @@ class FinishedViewModel @Inject constructor(
         }
     }
 
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
-    }
 }

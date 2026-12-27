@@ -1,5 +1,7 @@
 package com.najmulcodes.zapflick.ui.browser
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import android.os.Environment
 import android.os.StatFs
 import android.text.format.Formatter
@@ -34,20 +36,21 @@ import com.najmulcodes.zapflick.R
 /** Real usage of the phone's data partition. Shows nothing if it cannot be read. */
 @Composable
 fun StorageCard(modifier: Modifier = Modifier) {
-    val storage = remember {
-        runCatching {
+    var storage by remember { mutableStateOf<Pair<Long, Long>?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        storage = runCatching {
             val stat = StatFs(Environment.getDataDirectory().path)
             stat.totalBytes to stat.availableBytes
         }.getOrNull()
-    } ?: return
-    val (total, free) = storage
+    }
+    val (total, free) = storage ?: return
     if (total <= 0) return
 
     val context = LocalContext.current
     val used = total - free
     var target by remember { mutableStateOf(0f) }
-    LaunchedEffect(used) { target = used.toFloat() / total }
-    val fraction by animateFloatAsState(target, label = "storage")
+    LaunchedEffect(used, total) { target = used.toFloat() / total }
+    val fraction = animateFloatAsState(target, androidx.compose.animation.core.tween(650), label = "storage")
     val accent = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
@@ -64,9 +67,14 @@ fun StorageCard(modifier: Modifier = Modifier) {
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Canvas(modifier = Modifier.size(72.dp)) {
-                    val stroke = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
-                    drawArc(track, 0f, 360f, useCenter = false, style = stroke)
-                    drawArc(accent, -90f, 360f * fraction, useCenter = false, style = stroke)
+                    val stroke = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Butt)
+                    val filled = fraction.value * 40
+                    repeat(40) { index ->
+                        val start = -90f + 9f * index
+                        drawArc(track, start, 7f, false, style = stroke)
+                        val part = (filled - index).coerceIn(0f, 1f)
+                        if (part > 0) drawArc(accent, start, 7f * part, false, style = stroke)
+                    }
                 }
                 Text("${(used * 100 / total)}%", style = MaterialTheme.typography.titleSmall)
             }

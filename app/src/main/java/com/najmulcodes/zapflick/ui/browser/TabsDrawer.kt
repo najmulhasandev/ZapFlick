@@ -1,5 +1,9 @@
 package com.najmulcodes.zapflick.ui.browser
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -82,8 +85,8 @@ fun TabsDrawer(
         }
         AnimatedVisibility(
             visible = visible,
-            enter = slideInHorizontally { -it },
-            exit = slideOutHorizontally { -it },
+            enter = slideInHorizontally(tween(220)) { -it },
+            exit = slideOutHorizontally(tween(180)) { -it },
         ) {
             Surface(
                 modifier = Modifier
@@ -98,6 +101,7 @@ fun TabsDrawer(
                         items(tabs.tabs, key = { it.id }) { tab ->
                             TabRow(
                                 tab = tab,
+                                modifier = Modifier.animateItem(),
                                 active = tab.id == tabs.activeId,
                                 onClick = { onSelect(tab.id) },
                                 onClose = { onClose(tab.id) },
@@ -177,12 +181,15 @@ private fun DrawerHeader(onNewTab: () -> Unit, onCloseAll: () -> Unit) {
 }
 
 @Composable
-private fun TabRow(tab: TabInfo, active: Boolean, onClick: () -> Unit, onClose: () -> Unit) {
+private fun TabRow(modifier: Modifier, tab: TabInfo, active: Boolean, onClick: () -> Unit, onClose: () -> Unit) {
     val title = tab.title.ifBlank { hostOf(tab.url) ?: stringResource(R.string.tabs_new_tab_title) }
+    val inset by animateDpAsState(if (active) 8.dp else 16.dp, tween(180), label = "tabInset")
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .background(if (active) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
+            .padding(horizontal = inset, vertical = 4.dp)
+            .shadow(if (active) 3.dp else 0.dp, MaterialTheme.shapes.medium)
+            .background(if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onClick)
             .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

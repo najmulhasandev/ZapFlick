@@ -43,7 +43,7 @@ object FailureReport {
     private const val MAX_RAW = 1500
 
     fun build(entries: List<FailureEntry>, ytDlpVersion: String?, appVersion: String?): String = buildString {
-        appendLine("ZapFlick ${appVersion ?: "?"}, yt-dlp ${ytDlpVersion ?: "?"}")
+        appendLine("Noirframe ${appVersion ?: "?"}, yt-dlp ${ytDlpVersion ?: "?"}")
         if (entries.isEmpty()) {
             append("No failures recorded.")
             return@buildString

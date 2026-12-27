@@ -60,7 +60,7 @@ fun FolderRow(
         LibraryFolder.values().forEach { folder ->
             val interaction = remember { MutableInteractionSource() }
             val pressed by interaction.collectIsPressedAsState()
-            val scale by animateFloatAsState(if (pressed) 0.96f else 1f, label = "press")
+            val scale by animateFloatAsState(if (pressed) 0.96f else 1f, androidx.compose.animation.core.tween(100), label = "press")
             val isCurrent = folder == current
             Surface(
                 onClick = { onSelect(folder) },
@@ -69,9 +69,9 @@ fun FolderRow(
                     .weight(1f)
                     .graphicsLayer { scaleX = scale; scaleY = scale }
                     .semantics { selected = isCurrent },
-                shape = RoundedCornerShape(20.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shadowElevation = if (isCurrent) 10.dp else 4.dp,
+                shadowElevation = if (isCurrent) 3.dp else 0.dp,
                 border = BorderStroke(
                     1.dp,
                     if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,

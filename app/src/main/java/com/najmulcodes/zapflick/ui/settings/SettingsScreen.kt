@@ -1,5 +1,8 @@
 package com.najmulcodes.zapflick.ui.settings
 
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.najmulcodes.zapflick.domain.engine.FailureEntry
@@ -152,206 +155,179 @@ private fun SettingsContent(
     }
 
     LazyColumn(modifier = modifier.fillMaxSize()) {
-        // ---- Download
-        item { Section(R.string.settings_section_download) }
         item {
-            ValueRow(
-                title = stringResource(R.string.settings_location),
-                value = if (s.customFolderUri == null) {
-                    stringResource(R.string.settings_location_default)
-                } else {
-                    Uri.parse(s.customFolderUri).lastPathSegment?.substringAfter(':').orEmpty()
-                        .ifEmpty { stringResource(R.string.settings_location_custom) }
-                },
-                onClick = { folderPicker.launch(null) },
-            )
-        }
-        if (s.customFolderUri != null) {
-            item {
+            SettingsGroup(R.string.settings_section_download) {
                 ValueRow(
-                    title = stringResource(R.string.settings_location_reset),
-                    value = stringResource(R.string.settings_location_default),
-                    onClick = { viewModel.setCustomFolder(null) },
-                )
-            }
-        }
-        item {
-            SwitchRow(
-                title = stringResource(R.string.settings_wifi_only),
-                subtitle = stringResource(R.string.settings_wifi_only_body),
-                checked = s.wifiOnly,
-                onChange = viewModel::setWifiOnly,
-            )
-        }
-        item {
-            ValueRow(
-                title = stringResource(R.string.settings_concurrent),
-                value = s.maxConcurrent.toString(),
-                onClick = { dialog = SettingsDialog.Concurrent },
-            )
-        }
-        item {
-            ValueRow(
-                title = stringResource(R.string.settings_default_quality),
-                value = qualityName(s.defaultQuality),
-                onClick = { dialog = SettingsDialog.Quality },
-            )
-        }
-        item {
-            ValueRow(
-                title = stringResource(R.string.settings_filename),
-                value = filenameName(s.filenameStyle),
-                onClick = { dialog = SettingsDialog.Filename },
-            )
-        }
-
-        // ---- Browser
-        item { Section(R.string.settings_section_browser) }
-        item {
-            SwitchRow(
-                title = stringResource(R.string.settings_block_ads),
-                subtitle = stringResource(R.string.settings_block_ads_body),
-                checked = s.blockAds,
-                onChange = viewModel::setBlockAds,
-            )
-        }
-        item {
-            SwitchRow(
-                title = stringResource(R.string.settings_recent_sites),
-                subtitle = stringResource(R.string.settings_recent_sites_body),
-                checked = s.recentSites,
-                onChange = viewModel::setRecentSites,
-            )
-        }
-        item {
-            ValueRow(
-                title = stringResource(R.string.settings_search_engine),
-                value = engineName(s.searchEngine),
-                onClick = { dialog = SettingsDialog.Engine },
-            )
-        }
-        item { ValueRow(stringResource(R.string.settings_clear_cache), null) { confirm = Confirm.Cache } }
-        item { ValueRow(stringResource(R.string.settings_clear_history), null) { confirm = Confirm.History } }
-        item { ValueRow(stringResource(R.string.settings_clear_cookies), null) { confirm = Confirm.Cookies } }
-
-        // ---- General
-        item { Section(R.string.settings_section_general) }
-        item {
-            ValueRow(
-                title = stringResource(R.string.settings_language),
-                value = stringResource(R.string.settings_language_system),
-                onClick = { openLanguageSettings(context) },
-            )
-        }
-        item {
-            SwitchRow(
-                title = stringResource(R.string.settings_sync_gallery),
-                subtitle = stringResource(
-                    if (s.syncToGallery) R.string.settings_sync_gallery_on else R.string.settings_sync_gallery_off,
-                ),
-                checked = s.syncToGallery,
-                onChange = viewModel::setSyncToGallery,
-            )
-        }
-        item {
-            ValueRow(
-                title = stringResource(R.string.settings_theme),
-                value = themeName(s.theme),
-                onClick = { dialog = SettingsDialog.Theme },
-            )
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            item {
-                SwitchRow(
-                    title = stringResource(R.string.settings_dynamic_color),
-                    subtitle = stringResource(R.string.settings_dynamic_color_body),
-                    checked = s.dynamicColor,
-                    onChange = viewModel::setDynamicColor,
-                )
-            }
-        }
-
-        // ---- Privacy
-        item { Section(R.string.settings_section_privacy) }
-        item {
-            SwitchRow(
-                title = stringResource(R.string.settings_secure_screens),
-                subtitle = stringResource(R.string.settings_secure_screens_body),
-                checked = s.secureScreens,
-                onChange = viewModel::setSecureScreens,
-            )
-        }
-        item {
-            SwitchRow(
-                title = stringResource(R.string.settings_biometric),
-                subtitle = stringResource(
-                    when {
-                        !state.hasPin -> R.string.settings_biometric_needs_pin
-                        !biometricAvailable -> R.string.settings_biometric_unavailable
-                        else -> R.string.settings_biometric_body
+                    title = stringResource(R.string.settings_location),
+                    value = if (s.customFolderUri == null) {
+                        stringResource(R.string.settings_location_default)
+                    } else {
+                        Uri.parse(s.customFolderUri).lastPathSegment?.substringAfter(':').orEmpty()
+                            .ifEmpty { stringResource(R.string.settings_location_custom) }
                     },
-                ),
-                checked = s.biometricUnlock && state.hasPin && biometricAvailable,
-                enabled = state.hasPin && biometricAvailable,
-                onChange = viewModel::setBiometric,
-            )
-        }
-
-        // ---- yt-dlp
-        item { Section(R.string.settings_section_ytdlp) }
-        item {
-            ValueRow(
-                title = stringResource(R.string.settings_ytdlp_version),
-                value = state.ytDlpVersion ?: stringResource(R.string.settings_ytdlp_unknown),
-                onClick = null,
-            )
-        }
-        item {
-            ValueRow(
-                title = stringResource(R.string.settings_ytdlp_channel),
-                value = channelName(s.ytDlpChannel),
-                onClick = { dialog = SettingsDialog.Channel },
-            )
-        }
-        item {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = viewModel::updateYtDlp,
-                    enabled = state.update != YtDlpUpdateState.Running,
-                ) {
-                    Text(stringResource(R.string.settings_ytdlp_update))
+                    onClick = { folderPicker.launch(null) },
+                )
+                if (s.customFolderUri != null) {
+                    ValueRow(
+                        title = stringResource(R.string.settings_location_reset),
+                        value = stringResource(R.string.settings_location_default),
+                        onClick = { viewModel.setCustomFolder(null) },
+                    )
                 }
-                Text(
-                    text = when (val u = state.update) {
-                        YtDlpUpdateState.Idle -> stringResource(R.string.settings_ytdlp_update_body)
-                        YtDlpUpdateState.Running -> stringResource(R.string.settings_ytdlp_updating)
-                        is YtDlpUpdateState.Updated -> stringResource(
-                            R.string.settings_ytdlp_updated, u.version ?: stringResource(R.string.settings_ytdlp_unknown),
-                        )
-                        is YtDlpUpdateState.AlreadyLatest -> stringResource(
-                            R.string.settings_ytdlp_latest, u.version ?: stringResource(R.string.settings_ytdlp_unknown),
-                        )
-                        YtDlpUpdateState.Failed -> stringResource(R.string.settings_ytdlp_failed)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (state.update == YtDlpUpdateState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                SwitchRow(
+                    title = stringResource(R.string.settings_wifi_only),
+                    subtitle = stringResource(R.string.settings_wifi_only_body),
+                    checked = s.wifiOnly,
+                    onChange = viewModel::setWifiOnly,
+                )
+                ValueRow(
+                    title = stringResource(R.string.settings_concurrent),
+                    value = s.maxConcurrent.toString(),
+                    onClick = { dialog = SettingsDialog.Concurrent },
+                )
+                ValueRow(
+                    title = stringResource(R.string.settings_default_quality),
+                    value = qualityName(s.defaultQuality),
+                    onClick = { dialog = SettingsDialog.Quality },
+                )
+                ValueRow(
+                    title = stringResource(R.string.settings_filename),
+                    value = filenameName(s.filenameStyle),
+                    onClick = { dialog = SettingsDialog.Filename },
                 )
             }
         }
-
         item {
-            ValueRow(
-                title = stringResource(R.string.settings_problems_title),
-                value = stringResource(R.string.settings_problems_value, failures.size),
-                onClick = { dialog = SettingsDialog.Problems },
-            )
+            SettingsGroup(R.string.settings_section_browser) {
+                SwitchRow(
+                    title = stringResource(R.string.settings_block_ads),
+                    subtitle = stringResource(R.string.settings_block_ads_body),
+                    checked = s.blockAds,
+                    onChange = viewModel::setBlockAds,
+                )
+                SwitchRow(
+                    title = stringResource(R.string.settings_recent_sites),
+                    subtitle = stringResource(R.string.settings_recent_sites_body),
+                    checked = s.recentSites,
+                    onChange = viewModel::setRecentSites,
+                )
+                ValueRow(
+                    title = stringResource(R.string.settings_search_engine),
+                    value = engineName(s.searchEngine),
+                    onClick = { dialog = SettingsDialog.Engine },
+                )
+                ValueRow(stringResource(R.string.settings_clear_cache), null) { confirm = Confirm.Cache }
+                ValueRow(stringResource(R.string.settings_clear_history), null) { confirm = Confirm.History }
+                ValueRow(stringResource(R.string.settings_clear_cookies), null) { confirm = Confirm.Cookies }
+            }
         }
+        item {
+            SettingsGroup(R.string.settings_section_general) {
+                ValueRow(
+                    title = stringResource(R.string.settings_language),
+                    value = stringResource(R.string.settings_language_system),
+                    onClick = { openLanguageSettings(context) },
+                )
+                SwitchRow(
+                    title = stringResource(R.string.settings_sync_gallery),
+                    subtitle = stringResource(
+                        if (s.syncToGallery) R.string.settings_sync_gallery_on else R.string.settings_sync_gallery_off,
+                    ),
+                    checked = s.syncToGallery,
+                    onChange = viewModel::setSyncToGallery,
+                )
+                ValueRow(
+                    title = stringResource(R.string.settings_theme),
+                    value = themeName(s.theme),
+                    onClick = { dialog = SettingsDialog.Theme },
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_dynamic_color),
+                        subtitle = stringResource(R.string.settings_dynamic_color_body),
+                        checked = s.dynamicColor,
+                        onChange = viewModel::setDynamicColor,
+                    )
+                }
+            }
+        }
+        item {
+            SettingsGroup(R.string.settings_section_privacy) {
+                SwitchRow(
+                    title = stringResource(R.string.settings_secure_screens),
+                    subtitle = stringResource(R.string.settings_secure_screens_body),
+                    checked = s.secureScreens,
+                    onChange = viewModel::setSecureScreens,
+                )
+                SwitchRow(
+                    title = stringResource(R.string.settings_biometric),
+                    subtitle = stringResource(
+                        when {
+                            !state.hasPin -> R.string.settings_biometric_needs_pin
+                            !biometricAvailable -> R.string.settings_biometric_unavailable
+                            else -> R.string.settings_biometric_body
+                        },
+                    ),
+                    checked = s.biometricUnlock && state.hasPin && biometricAvailable,
+                    enabled = state.hasPin && biometricAvailable,
+                    onChange = viewModel::setBiometric,
+                )
+            }
+        }
+        item {
+            SettingsGroup(R.string.settings_section_ytdlp) {
+                ValueRow(
+                    title = stringResource(R.string.settings_ytdlp_version),
+                    value = state.ytDlpVersion ?: stringResource(R.string.settings_ytdlp_unknown),
+                    onClick = null,
+                )
+                ValueRow(
+                    title = stringResource(R.string.settings_ytdlp_channel),
+                    value = channelName(s.ytDlpChannel),
+                    onClick = { dialog = SettingsDialog.Channel },
+                )
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = viewModel::updateYtDlp,
+                        enabled = state.update != YtDlpUpdateState.Running,
+                    ) {
+                        Text(stringResource(R.string.settings_ytdlp_update))
+                    }
+                    Text(
+                        text = when (val u = state.update) {
+                            YtDlpUpdateState.Idle -> stringResource(R.string.settings_ytdlp_update_body)
+                            YtDlpUpdateState.Running -> stringResource(R.string.settings_ytdlp_updating)
+                            is YtDlpUpdateState.Updated -> stringResource(
+                                R.string.settings_ytdlp_updated, u.version ?: stringResource(R.string.settings_ytdlp_unknown),
+                            )
+                            is YtDlpUpdateState.AlreadyLatest -> stringResource(
+                                R.string.settings_ytdlp_latest, u.version ?: stringResource(R.string.settings_ytdlp_unknown),
+                            )
+                            YtDlpUpdateState.Failed -> stringResource(R.string.settings_ytdlp_failed)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (state.update == YtDlpUpdateState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
-        // ---- Help
-        item { Section(R.string.settings_section_help) }
-        item { ValueRow(stringResource(R.string.how_to_download), null) { showHowTo = true } }
-        item { ValueRow(stringResource(R.string.settings_background_setup), null, onOpenBackgroundSetup) }
-        item { ValueRow(stringResource(R.string.settings_version), appVersion(context), null) }
+                ValueRow(
+                    title = stringResource(R.string.settings_problems_title),
+                    value = stringResource(R.string.settings_problems_value, failures.size),
+                    onClick = { dialog = SettingsDialog.Problems },
+                )
+            }
+        }
+        item {
+            SettingsGroup(R.string.settings_section_help) {
+                ValueRow(stringResource(R.string.how_to_download), null) { showHowTo = true }
+                ValueRow(stringResource(R.string.settings_background_setup), null, onOpenBackgroundSetup)
+            }
+        }
+        item {
+            SettingsGroup(R.string.about_brand) {
+                ValueRow(stringResource(R.string.brand_tagline), stringResource(R.string.settings_version) + " " + appVersion(context), null)
+            }
+        }
     }
 
     when (dialog) {
@@ -507,6 +483,18 @@ private fun openLanguageSettings(context: Context) {
 }
 
 @Composable
+private fun SettingsGroup(title: Int, content: @Composable () -> Unit) {
+    Section(title)
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Column { content() }
+    }
+}
+
+@Composable
 private fun Section(titleRes: Int) {
     Text(
         text = stringResource(titleRes),
@@ -521,6 +509,7 @@ private fun ValueRow(title: String, value: String?, onClick: (() -> Unit)?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
@@ -542,7 +531,7 @@ private fun SwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, role = Role.Switch) { onChange(!checked) }
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -614,7 +603,7 @@ private fun ProblemsDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    copyText(context, "ZapFlick problems", report)
+                    copyText(context, "Noirframe problems", report)
                     Toast.makeText(context, R.string.failure_details_copied, Toast.LENGTH_SHORT).show()
                 },
                 enabled = entries.isNotEmpty(),

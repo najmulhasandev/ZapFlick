@@ -5,7 +5,8 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowSplashScreenBackground">@color/noirframe_splash_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/noirframe_splash_animated</item>
+        <item name="android:windowSplashScreenAnimationDuration">300</item>
     </style>
     <!-- ViewerActivity: same look as the app, its own style so it can diverge (for example for WebView). -->
     <style name="Theme.ZapFlick.Viewer" parent="Theme.ZapFlick">

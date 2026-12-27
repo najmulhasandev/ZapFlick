@@ -1,5 +1,6 @@
 package com.najmulcodes.zapflick.ui.browser
 
+import com.najmulcodes.zapflick.domain.library.DownloadLists
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.najmulcodes.zapflick.data.browser.AdBlocker
@@ -145,6 +146,12 @@ class BrowserViewModel @Inject constructor(
 
     private val _events = Channel<BrowserEvent>(Channel.BUFFERED)
     val events: Flow<BrowserEvent> = _events.receiveAsFlow()
+
+    val recentlySaved = queue.downloads
+        .map { rows -> DownloadLists.finished(rows).map { it.item } }
+        .distinctUntilChanged()
+        .map { files -> files.sortedByDescending { it.updatedAt }.take(3) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(0, 0), null)
 
     val activeDownloads: StateFlow<Int> = queue.downloads
         .map { rows -> rows.count { it.item.status.isActive } }

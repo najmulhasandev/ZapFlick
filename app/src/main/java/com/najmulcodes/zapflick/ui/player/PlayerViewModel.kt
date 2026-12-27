@@ -39,9 +39,6 @@ class PlayerViewModel @Inject constructor(
             item.isPrivate && !unlocked -> PlayerUiState.Locked
             else -> PlayerUiState.Ready(saved.uri, item.title, item.isPrivate)
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PlayerUiState.Loading)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(0, 0), PlayerUiState.Loading)
 
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
-    }
 }

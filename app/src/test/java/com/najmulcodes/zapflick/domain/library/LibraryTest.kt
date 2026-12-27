@@ -4,6 +4,7 @@ import com.najmulcodes.zapflick.domain.model.DownloadItem
 import com.najmulcodes.zapflick.domain.model.DownloadRow
 import com.najmulcodes.zapflick.domain.model.DownloadStatus
 import com.najmulcodes.zapflick.domain.model.FormatSelection
+import com.najmulcodes.zapflick.domain.model.SavedMedia
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -49,6 +50,18 @@ class LibraryTest {
     fun `a private item never shows in progress or finished`() {
         val all = DownloadLists.inProgress(rows) + DownloadLists.finished(rows)
         assertFalse(all.any { it.item.id == 4L })
+    }
+
+    @Test
+    fun `search matches filenames and titles and excludes locked or unfinished files`() {
+        val clip = row(8, DownloadStatus.COMPLETED).item.copy(
+            title = "Zebra", saved = SavedMedia("uri", "Wildlife.mp4", "Movies"),
+        )
+        val files = listOf(clip, clip.copy(id = 9, title = "antelope"), clip.copy(id = 10, isPrivate = true),
+            clip.copy(id = 11, status = DownloadStatus.RUNNING))
+        assertEquals(listOf(8L, 9L), DownloadLists.search(files, " WILD ", false).map { it.id })
+        assertEquals(listOf(9L, 8L), DownloadLists.search(files, "", true).map { it.id })
+        assertEquals(listOf(8L), DownloadLists.search(files, "zeb", false).map { it.id })
     }
 
     @Test

@@ -129,7 +129,7 @@
         <item quantity="other">Downloading %1$d videos</item>
     </plurals>
 
-    <!-- App shell, settings, browser, library and private folder -->
+    <!-- App shell, settings, browser, library and Private Vault -->
     <string name="nav_tab">Browse</string>
     <string name="nav_home">Home</string>
     <string name="nav_progress">Downloads</string>
@@ -141,7 +141,7 @@
     <string name="storage_free">%1$s available</string>
     <string name="progress_title">Downloads</string>
     <string name="finished_title">Library</string>
-    <string name="private_title">Private folder</string>
+    <string name="private_title">Private Vault</string>
     <string name="settings_title">Settings</string>
     <string name="progress_empty">No history</string>
     <string name="progress_stability_banner">Improve download stability</string>
@@ -187,21 +187,21 @@
     <string name="browser_error_title">This page could not be opened</string>
     <string name="browser_error_message">Check your connection and try again.</string>
     <string name="browser_error_retry">Retry</string>
-    <string name="finished_private_folder">Private folder</string>
+    <string name="finished_private_folder">Private Vault</string>
     <string name="finished_show_grid">Show as grid</string>
     <string name="finished_show_list">Show as list</string>
     <string name="finished_empty">Nothing here yet. Finished downloads appear here.</string>
     <string name="finished_selected">%1$d selected</string>
     <string name="finished_selected_item">Selected</string>
     <string name="finished_select_all">Select all</string>
-    <string name="finished_move_private">Move to private folder</string>
+    <string name="finished_move_private">Move to Private Vault</string>
     <string name="finished_storage">%1$s of %2$s used</string>
     <string name="finished_delete_body">The files are removed from your phone. This cannot be undone.</string>
     <string name="finished_needs_pin_title">Set a PIN first</string>
-    <string name="finished_needs_pin_body">The private folder needs a PIN. Set one now, then move your files.</string>
+    <string name="finished_needs_pin_body">The Private Vault needs a PIN. Set one now, then move your files.</string>
     <string name="finished_set_pin">Set PIN</string>
     <string name="finished_app_storage_note">This file is kept in Noirframe\'s own storage, so other apps cannot open it.</string>
-    <string name="private_empty">Nothing in the private folder yet. Select files in Library and use the lock button.</string>
+    <string name="private_empty">Nothing in the Private Vault yet. Select files in Library and use the lock button.</string>
     <string name="private_lock_now">Lock now</string>
     <string name="private_restore">Restore</string>
     <string name="player_unavailable">This file is not available.</string>
@@ -220,7 +220,7 @@
     <string name="pin_backspace">Delete last digit</string>
     <string name="pin_backspace_glyph">⌫</string>
     <string name="pin_use_biometric">Use fingerprint or face</string>
-    <string name="pin_biometric_title">Unlock the private folder</string>
+    <string name="pin_biometric_title">Unlock the Private Vault</string>
     <string name="pin_not_encryption">A PIN is a privacy gate on this phone. It does not encrypt your files.</string>
     <string name="background_title">Background setup</string>
     <string name="background_intro">Some phones stop apps when the screen is off. Follow these steps so downloads keep running.</string>
@@ -292,10 +292,10 @@
     <string name="settings_dynamic_color">Dynamic color</string>
     <string name="settings_dynamic_color_body">Use your wallpaper colors instead of the Noirframe colors.</string>
     <string name="settings_secure_screens">Block screenshots in private screens</string>
-    <string name="settings_secure_screens_body">Hides the PIN screen and private folder from screenshots and the recent apps list.</string>
+    <string name="settings_secure_screens_body">Hides the PIN screen and Private Vault from screenshots and the recent apps list.</string>
     <string name="settings_biometric">Fingerprint or face unlock</string>
-    <string name="settings_biometric_body">Open the private folder without typing the PIN.</string>
-    <string name="settings_biometric_needs_pin">Set a PIN in the private folder first.</string>
+    <string name="settings_biometric_body">Open the Private Vault without typing the PIN.</string>
+    <string name="settings_biometric_needs_pin">Set a PIN in the Private Vault first.</string>
     <string name="settings_biometric_unavailable">No fingerprint or face is set up on this phone.</string>
     <string name="settings_ytdlp_version">yt-dlp version</string>
     <string name="settings_ytdlp_unknown">unknown</string>
@@ -319,8 +319,8 @@
         <item quantity="other">%1$d files could not be deleted</item>
     </plurals>
     <plurals name="finished_moved_private">
-        <item quantity="one">Moved %1$d item to the private folder</item>
-        <item quantity="other">Moved %1$d items to the private folder</item>
+        <item quantity="one">Moved %1$d item to the Private Vault</item>
+        <item quantity="other">Moved %1$d items to the Private Vault</item>
     </plurals>
     <plurals name="finished_move_failed">
         <item quantity="one">%1$d item could not be moved</item>
@@ -364,4 +364,12 @@
     <string name="library_all">All</string>
     <string name="library_videos">Videos</string>
     <string name="library_audio">Audio</string>
+    <string name="recent_downloads">Recently saved</string>
+    <string name="transfers">Transfers</string>
+    <string name="completed_files">Completed</string>
+    <string name="library_search">Search files</string>
+    <string name="library_none">No matching files</string>
+    <string name="by_title">A–Z</string>
+    <string name="by_date">Newest</string>
+    <string name="about_brand">About Noirframe</string>
 </resources>

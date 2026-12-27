@@ -1,5 +1,9 @@
 package com.najmulcodes.zapflick.ui.finished
 
+import androidx.compose.foundation.layout.imePadding
+import com.najmulcodes.zapflick.domain.library.DownloadLists
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
 import android.content.Intent
@@ -19,11 +23,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -60,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -77,7 +78,6 @@ import com.najmulcodes.zapflick.domain.model.SavedMedia
 import com.najmulcodes.zapflick.domain.util.formatBytes
 import com.najmulcodes.zapflick.domain.viewer.DocumentType
 import com.najmulcodes.zapflick.domain.viewer.DocumentTypeResolver
-import com.najmulcodes.zapflick.ui.util.label
 import com.najmulcodes.zapflick.ui.util.openDocumentElsewhere
 import com.najmulcodes.zapflick.ui.util.openMedia
 import com.najmulcodes.zapflick.ui.viewer.ViewerActivity
@@ -145,7 +145,7 @@ fun FinishedScreen(
                                         .padding(top = 10.dp, end = 10.dp)
                                         .size(10.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFFFF3B30)),
+                                        .background(MaterialTheme.colorScheme.primary),
                                 )
                             }
                         }
@@ -181,53 +181,56 @@ fun FinishedScreen(
                         textAlign = TextAlign.Center,
                     )
                 }
-            } else Column(Modifier.padding(padding).fillMaxSize()) {
+            } else Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
                 var folder by rememberSaveable { mutableStateOf(LibraryFolder.ALL) }
                 // While selecting, show everything, so "Select all" never touches files you cannot see.
-                val shown = if (current.selection.isSelecting) current.items else current.items.filter(folder::contains)
-                if (!current.selection.isSelecting) {
-                    FolderRow(current.items, folder, onSelect = { folder = it }, Modifier.padding(horizontal = 12.dp))
+                var query by rememberSaveable { mutableStateOf("") }
+                var alphabetical by rememberSaveable { mutableStateOf(false) }
+                val selecting = current.selection.isSelecting
+                val shown = remember(current.items, selecting, folder, query, alphabetical) {
+                    if (selecting) current.items else DownloadLists.search(
+                        current.items.filter(folder::contains), query, alphabetical,
+                    )
                 }
-                if (current.asGrid) {
+                val controls: @Composable () -> Unit = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FolderRow(current.items, folder, onSelect = { folder = it })
+                        OutlinedTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            placeholder = { Text(stringResource(R.string.library_search)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.large,
+                            singleLine = true,
+                            trailingIcon = {
+                                TextButton(onClick = { alphabetical = !alphabetical }) {
+                                    Text(stringResource(if (alphabetical) R.string.by_title else R.string.by_date))
+                                }
+                            },
+                        )
+                        if (shown.isEmpty()) Text(stringResource(R.string.library_none))
+                    }
+                }
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
+                    columns = if (current.asGrid) GridCells.Adaptive(136.dp) else GridCells.Fixed(1),
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(12.dp),
+                    contentPadding = PaddingValues(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    if (!selecting) item(key = "controls", span = { GridItemSpan(maxLineSpan) }) { controls() }
                     items(shown, key = { it.id }) { item ->
                         FinishedTile(
                             item = item,
                             selected = item.id in current.selection.selected,
                             selecting = current.selection.isSelecting,
-                            grid = true,
+                            grid = current.asGrid,
                             onClick = { if (current.selection.isSelecting) viewModel.toggleSelected(item.id) else openItem(item) },
                             onLongClick = { viewModel.startSelecting(item.id) },
                             onOpenElsewhere = { openElsewhere(context, item) },
                             onDelete = { confirmDelete = listOf(item) },
                         )
                     }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(shown, key = { it.id }) { item ->
-                        FinishedTile(
-                            item = item,
-                            selected = item.id in current.selection.selected,
-                            selecting = current.selection.isSelecting,
-                            grid = false,
-                            onClick = { if (current.selection.isSelecting) viewModel.toggleSelected(item.id) else openItem(item) },
-                            onLongClick = { viewModel.startSelecting(item.id) },
-                            onOpenElsewhere = { openElsewhere(context, item) },
-                            onDelete = { confirmDelete = listOf(item) },
-                        )
-                    }
-                }
                 }
             }
         }
@@ -264,7 +267,7 @@ fun FinishedScreen(
  * PDF and HTML files open in ZapFlick's own viewer, files in app storage open in the in-app player
  * (no other app can read them), and everything else goes to whatever app the person picks.
  */
-private fun openSaved(context: Context, saved: SavedMedia, onPlay: () -> Unit) {
+internal fun openSaved(context: Context, saved: SavedMedia, onPlay: () -> Unit) {
     val uri = Uri.parse(saved.uri)
     when {
         saved.uri.startsWith("file:") -> onPlay()
@@ -371,7 +374,7 @@ private fun FinishedTile(
                     Icon(
                         Icons.Outlined.Check,
                         contentDescription = stringResource(R.string.finished_selected_item),
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(6.dp)
@@ -386,7 +389,7 @@ private fun FinishedTile(
             Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    item.selection.label(),
+                    item.mediaDetails(),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -417,7 +420,7 @@ private fun FinishedTile(
         }
         if (grid) {
             Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                thumbnail(Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                thumbnail(Modifier.fillMaxWidth().aspectRatio(16f / 10f))
                 Row(verticalAlignment = Alignment.Top) {
                     details(Modifier.weight(1f))
                     actions()
@@ -425,7 +428,7 @@ private fun FinishedTile(
             }
         } else {
             Row(modifier = Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                thumbnail(Modifier.width(112.dp).aspectRatio(16f / 9f))
+                thumbnail(Modifier.width(112.dp).aspectRatio(16f / 10f))
                 details(Modifier.weight(1f))
                 actions()
             }

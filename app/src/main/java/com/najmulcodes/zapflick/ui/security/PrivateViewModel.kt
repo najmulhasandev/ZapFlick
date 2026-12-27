@@ -82,7 +82,7 @@ class PrivateViewModel @Inject constructor(
             else -> g.mode
         }
         g.copy(mode = mode, biometricEnabled = s.biometricUnlock)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PinUiState())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, PinUiState())
 
     val items: StateFlow<List<DownloadItem>> = queue.downloads
         .let { flow ->
@@ -90,7 +90,7 @@ class PrivateViewModel @Inject constructor(
                 if (unlocked) DownloadLists.privateItems(rows).map { it.item } else emptyList()
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(0, 0), emptyList())
 
     private val _events = Channel<PrivateEvent>(Channel.BUFFERED)
     val events: Flow<PrivateEvent> = _events.receiveAsFlow()
@@ -221,7 +221,4 @@ class PrivateViewModel @Inject constructor(
         }
     }
 
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
-    }
 }
