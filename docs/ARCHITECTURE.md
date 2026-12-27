@@ -21,7 +21,7 @@ once.
 | Setting | What it does |
 |---|---|
 | Download location | Default: `Movies/ZapFlick` and `Music/ZapFlick` through MediaStore. Or a folder picked with the system folder picker (`OpenDocumentTree`, permission persisted), saved through `TreeUriSaver`. No storage permission either way. |
-| Sync to gallery | **On:** finished files go through MediaStore and show in the gallery. **Off:** they stay in `filesDir/library`, hidden from other apps, and are deleted when ZapFlick is uninstalled. They play in the in-app player. A chosen folder takes priority over this switch. |
+| Sync to gallery | **On:** finished files go through MediaStore and show in the gallery. **Off:** they stay in `filesDir/library`, hidden from other apps, and are deleted when Noirframe is uninstalled. They play in the in-app player. A chosen folder takes priority over this switch. |
 | Wi-Fi only | A default-network callback (`NetworkMonitor`) decides between Wi-Fi/unmetered, mobile data and offline. On mobile data running downloads are paused and waiting ones are not started; when Wi-Fi returns, exactly the downloads the app paused are resumed (ones you paused yourself stay paused). |
 | Downloads at once | 1 to 4. |
 | Default quality | Ask every time, or a fixed quality that skips the sheet. |
@@ -51,16 +51,16 @@ once.
   hidden and landscape allowed; Back leaves it.
 - The browser still shares cookies, user agent and referer with yt-dlp, except for YouTube.
 
-## Private folder
+## Private Vault
 
-- The lock icon on the Library screen opens it. The first time you set a 4-digit PIN (enter, then
+- Open it from Home or the Library lock icon. The first time you set a 4-digit PIN (enter, then
   confirm); afterwards you enter it. Fingerprint or face unlock is an optional switch in Settings.
 - The PIN is stored as **PBKDF2WithHmacSHA256, random 16-byte salt, 120,000 iterations**, compared in
   constant time. Wrong tries are counted: two are free, then the app locks for 30 seconds, 1 minute,
   5 minutes and 15 minutes, and the counter is stored, so restarting the app does not reset it.
 - Moving a file copies it into `filesDir/private/<random>.<ext>`, checks the copy, then removes the public
   copy (and its MediaStore row, so it leaves the gallery). *Restore* puts it back through the normal
-  saver. Private items never appear in Library or Downloads and are not touched by "Clear".
+  saver. Private items never appear in Home, Library or Downloads and are not touched by "Clear".
 - Private videos and audio open in an in-app player, so the file is never handed to another app.
 - The PIN and private screens block screenshots and the recents preview (`FLAG_SECURE`; a switch in
   Settings turns it off). The folder locks by itself after the app has been in the background for more
@@ -72,8 +72,8 @@ once.
 
 ## PDF and HTML viewer
 
-ZapFlick can open files handed to it by other apps. Tap a `.pdf`, `.html`, `.htm` or `.xhtml` file in
-Files, Downloads, WhatsApp, Gmail or Chrome and ZapFlick appears in the "Open with" chooser. The file
+Noirframe can open files handed to it by other apps. Tap a `.pdf`, `.html`, `.htm` or `.xhtml` file in
+Files, Downloads, WhatsApp, Gmail or Chrome and Noirframe appears in the "Open with" chooser. The file
 opens in `ViewerActivity`, a separate Activity from `MainActivity` (launch mode `standard`, so Back
 returns to the app the file came from). Nothing is copied to shared storage and no storage permission
 is used.
@@ -124,10 +124,10 @@ Both viewers:
 - The opened `Uri` is kept in `SavedStateHandle`. The read permission that came with the Intent does
   not survive process death, so when the system kills the app and later restores the screen, the
   viewer shows "Open the file again" instead of crashing.
-- A `file:` link that points into ZapFlick's own private storage is refused, so another app cannot use
-  the viewer to read ZapFlick's files.
+- A `file:` link that points into Noirframe's own private storage is refused, so another app cannot use
+  the viewer to read Noirframe's files.
 - Android 10+ hides most of shared storage from a plain `file:` link. Apps that still send one cannot
-  be read without a storage permission; ZapFlick says so instead of asking for the permission.
+  be read without a storage permission; Noirframe says so instead of asking for the permission.
 
 Unit tests for the pure logic: `DocumentTypeResolverTest`, `PdfMathTest`, `CharsetDetectorTest`,
 `HtmlLinkPolicyTest`, `HtmlViewOptionsTest`, `SourcePreviewerTest`.
@@ -156,7 +156,7 @@ app/src/main/java/com/najmulcodes/zapflick/
             Room database and migrations, savers (MediaStore, chosen folder, app storage), DataStore
             settings and PIN store, network monitor, ad blocker, PDF session (PdfRenderer)
   service/  DownloadService, notifications, the Android side of the queue
-  ui/       theme, navigation (Browse, Downloads, Library), browser, settings, progress, finished, security
-            (PIN and private folder), player, background setup, viewer (ViewerActivity)
+  ui/       theme, navigation (Browse, Home, Downloads, Library, Settings), browser, settings, progress, finished, security
+            (PIN and Private Vault), player, background setup, viewer (ViewerActivity)
   di/       Hilt bindings
 ```

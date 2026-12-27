@@ -1,5 +1,8 @@
 package com.najmulcodes.zapflick.ui.browser
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -111,6 +114,9 @@ fun TabScreen(
     onOpenProgress: () -> Unit,
     onFullscreenChange: (Boolean) -> Unit,
     onTypingChange: (Boolean) -> Unit,
+    onOpenLibrary: () -> Unit,
+    onOpenVault: () -> Unit,
+    onPlay: (Long) -> Unit,
     homeRequested: Boolean,
     browseRequested: Boolean,
     onNavRequestHandled: () -> Unit,
@@ -132,6 +138,10 @@ fun TabScreen(
     val failures by viewModel.failures.collectAsStateWithLifecycle()
     val ytDlpVersion by viewModel.ytDlpVersion.collectAsStateWithLifecycle()
     val activeTab = tabs.active
+    var browseStart by rememberSaveable { mutableStateOf(false) }
+    // At the tab limit Home can still be shown without replacing any open page.
+    var homeOverlay by rememberSaveable { mutableStateOf(false) }
+    val startVisible = activeTab.isNewTabPage || homeOverlay
 
     var progress by remember { mutableIntStateOf(100) }
     var canGoBack by remember { mutableStateOf(false) }
@@ -187,15 +197,17 @@ fun TabScreen(
     val mobileAgent = remember(webView) { mobileUserAgent(webView) }
     val desktopAgent = remember(mobileAgent) { UserAgents.toDesktop(mobileAgent) }
 
+    var shownTabId by remember { mutableStateOf<Long?>(null) }
     // Declared before the Scaffold so it is disposed after the WebView has been detached from the screen.
     DisposableEffect(webView) {
         onDispose {
             // Leaving this screen (to Progress, say) must not lose the page: keep its state for the way back.
             val shown = webView.url
-            if (shown != null && shown != "about:blank") {
+            val id = shownTabId
+            if (id != null && viewModel.tabs.value.tabs.any { it.id == id } && shown != null && shown != "about:blank") {
                 val state = Bundle()
                 webView.saveState(state)
-                viewModel.savePageState(viewModel.tabs.value.activeId, state)
+                viewModel.savePageState(id, state)
             }
             webView.stopLoading()
             webView.destroy()
@@ -205,7 +217,6 @@ fun TabScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { webView.onResume() }
 
     // Only the tab on screen has a live page. Leaving a tab saves its page state; coming back restores it.
-    var shownTabId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(tabs.activeId) {
         val previous = shownTabId
         val nowActive = viewModel.tabs.value.active
@@ -220,10 +231,8 @@ fun TabScreen(
         }
         shownTabId = nowActive.id
         val saved = viewModel.pageStateOf(nowActive.id)
-        when {
-            saved != null -> webView.restoreState(saved)
-            nowActive.url.isNotBlank() -> webView.loadUrl(nowActive.url)
-            else -> webView.loadUrl("about:blank")
+        if (saved == null || webView.restoreState(saved) == null) {
+            webView.loadUrl(nowActive.url.ifBlank { "about:blank" })
         }
     }
 
@@ -245,6 +254,7 @@ fun TabScreen(
     LaunchedEffect(progress) { if (progress >= 100) refreshing = false }
 
     fun loadAddress(url: String) {
+        homeOverlay = false
         viewModel.navigatingTo(url)
         webView.loadUrl(url)
     }
@@ -267,10 +277,15 @@ fun TabScreen(
     // Bottom-bar Home: show the start page, reusing an empty tab before opening another.
     LaunchedEffect(homeRequested) {
         if (homeRequested) {
+            browseStart = false
             val state = viewModel.tabs.value
             if (!state.active.isNewTabPage) {
                 val blank = state.tabs.firstOrNull { it.isNewTabPage }
-                if (blank != null) viewModel.selectTab(blank.id) else viewModel.newTab()
+                when {
+                    blank != null -> viewModel.selectTab(blank.id)
+                    state.canAdd -> viewModel.newTab()
+                    else -> homeOverlay = true
+                }
             }
             onNavRequestHandled()
         }
@@ -278,6 +293,8 @@ fun TabScreen(
     // Bottom-bar Browse: from the start page, go back to the latest tab that has a page.
     LaunchedEffect(browseRequested) {
         if (browseRequested) {
+            homeOverlay = false
+            browseStart = true
             val state = viewModel.tabs.value
             if (state.active.isNewTabPage) {
                 state.tabs.lastOrNull { !it.isNewTabPage }?.let { viewModel.selectTab(it.id) }
@@ -285,7 +302,9 @@ fun TabScreen(
             onNavRequestHandled()
         }
     }
-    LaunchedEffect(activeTab.isNewTabPage) { onStartPageChange(activeTab.isNewTabPage) }
+    LaunchedEffect(startVisible, browseStart) {
+        onStartPageChange(startVisible && !browseStart)
+    }
     LaunchedEffect(autoPrepare) {
         autoPrepare?.let { url ->
             startPrepare(url, true, null)
@@ -333,7 +352,8 @@ fun TabScreen(
         }
     }
 
-    BackHandler(enabled = canGoBack && !activeTab.isNewTabPage) { webView.goBack() }
+    BackHandler(enabled = canGoBack && !startVisible) { webView.goBack() }
+    BackHandler(enabled = homeOverlay) { homeOverlay = false }
     BackHandler(enabled = drawerOpen) { drawerOpen = false }
     BackHandler(enabled = customView != null) {
         customCallback?.onCustomViewHidden()
@@ -347,9 +367,9 @@ fun TabScreen(
             topBar = {
                 BrowserTopBar(
                     tabCount = tabs.tabs.size,
-                    showAddress = !activeTab.isNewTabPage,
+                    showAddress = !startVisible,
                     address = address,
-                    loading = progress < 100 && !activeTab.isNewTabPage,
+                    loading = progress < 100 && !startVisible,
                     progress = progress,
                     adBlockOn = settings.blockAds,
                     blockedCount = blocked,
@@ -367,7 +387,7 @@ fun TabScreen(
                     onShield = onOpenSettings,
                     onHelp = { showHowTo = true },
                     onSettings = onOpenSettings,
-                    onNewTab = { viewModel.newTab() },
+                    onNewTab = { homeOverlay = false; browseStart = true; viewModel.newTab() },
                     onDesktopSite = viewModel::setDesktopSite,
                     onAddToFavorites = { viewModel.addFavorite(activeTab.title, activeTab.url) },
                     onOpenProgress = onOpenProgress,
@@ -380,15 +400,29 @@ fun TabScreen(
                 )
             },
             floatingActionButton = {
-                if (!activeTab.isNewTabPage) {
-                    ExtendedFloatingActionButton(onClick = viewModel::onDownloadButton) {
-                        Text(
-                            if (detected.isEmpty()) {
-                                stringResource(R.string.action_download)
-                            } else {
-                                stringResource(R.string.browser_download_count, detected.size)
-                            },
-                        )
+                if (!startVisible) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (canGoBack || canGoForward) {
+                            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                                Row {
+                                    IconButton(onClick = { webView.goBack() }, enabled = canGoBack) {
+                                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.browser_back))
+                                    }
+                                    IconButton(onClick = { webView.goForward() }, enabled = canGoForward) {
+                                        Icon(Icons.AutoMirrored.Outlined.ArrowForward, stringResource(R.string.browser_forward))
+                                    }
+                                }
+                            }
+                        }
+                        ExtendedFloatingActionButton(onClick = viewModel::onDownloadButton) {
+                            Text(
+                                if (detected.isEmpty()) stringResource(R.string.action_download)
+                                else stringResource(R.string.browser_download_count, detected.size),
+                            )
+                        }
                     }
                 }
             },
@@ -401,10 +435,14 @@ fun TabScreen(
                     factory = { webView },
                     modifier = Modifier.fillMaxSize(),
                     // An invisible view gets no touches, so the page cannot be used under the new-tab page.
-                    update = { it.visibility = if (activeTab.isNewTabPage) View.INVISIBLE else View.VISIBLE },
+                    update = { it.visibility = if (startVisible) View.INVISIBLE else View.VISIBLE },
                 )
-                if (activeTab.isNewTabPage) {
+                if (startVisible) {
                     NewTabPage(
+                        home = !browseStart,
+                        onOpenLibrary = onOpenLibrary,
+                        onOpenVault = onOpenVault,
+                        onPlay = onPlay,
                         favorites = favorites,
                         recents = recents,
                         onSubmit = { text -> viewModel.resolveAddress(text)?.let(::loadAddress) },
@@ -421,15 +459,18 @@ fun TabScreen(
             visible = drawerOpen,
             tabs = tabs,
             favorites = favorites,
-            canGoBack = canGoBack && !activeTab.isNewTabPage,
-            canGoForward = canGoForward && !activeTab.isNewTabPage,
+            canGoBack = canGoBack && !startVisible,
+            canGoForward = canGoForward && !startVisible,
             onDismiss = { drawerOpen = false },
             onSelect = {
+                homeOverlay = false
                 viewModel.selectTab(it)
                 drawerOpen = false
             },
             onClose = viewModel::closeTab,
             onNewTab = {
+                homeOverlay = false
+                browseStart = true
                 viewModel.newTab()
                 drawerOpen = false
             },
@@ -444,6 +485,8 @@ fun TabScreen(
             onBack = { webView.goBack() },
             onForward = { webView.goForward() },
             onHome = {
+                homeOverlay = false
+                browseStart = false
                 viewModel.navigatingTo("")
                 webView.loadUrl("about:blank")
                 drawerOpen = false
@@ -483,7 +526,7 @@ fun TabScreen(
             onPickFile = viewModel::onDownloadButton,
             onCopyDetails = {
                 val report = FailureReport.build(failures.take(3), ytDlpVersion, appVersionName(context))
-                copyText(context, "ZapFlick details", report)
+                copyText(context, "Noirframe details", report)
                 Toast.makeText(context, R.string.failure_details_copied, Toast.LENGTH_SHORT).show()
             },
             onDismiss = viewModel::onPanelDismiss,
@@ -657,7 +700,7 @@ private fun BrowserTopBar(
                     Box(modifier = Modifier.weight(1f))
                 }
 
-                if (!showAddress || blockedCount > 0) {
+                run {
                     val shieldLabel = if (adBlockOn) {
                         stringResource(R.string.browser_adblock_on, blockedCount)
                     } else {

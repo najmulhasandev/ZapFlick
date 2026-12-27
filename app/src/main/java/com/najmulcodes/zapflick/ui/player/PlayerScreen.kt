@@ -1,5 +1,6 @@
 package com.najmulcodes.zapflick.ui.player
 
+import androidx.compose.material3.TopAppBarDefaults
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,6 +61,10 @@ fun PlayerScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    navigationIconContentColor = MaterialTheme.colorScheme.primary,
+                ),
                 title = {
                     Text(
                         text = (state as? PlayerUiState.Ready)?.title.orEmpty(),
@@ -105,6 +110,8 @@ private fun Player(uri: String) {
 
     AndroidView(
         factory = { PlayerView(it).apply { this.player = player } },
+        onReset = null,
+        onRelease = { it.player = null },
         modifier = Modifier.fillMaxSize(),
         update = { it.player = player },
     )

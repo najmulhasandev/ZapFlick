@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/noirframe_splash_animatable">
+  <target android:name="monogram" android:animation="@animator/noirframe_splash_fade"/>
+</animated-vector>

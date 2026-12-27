@@ -1,5 +1,6 @@
 package com.najmulcodes.zapflick.ui.progress
 
+import com.najmulcodes.zapflick.ui.finished.SavedRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,7 @@ import com.najmulcodes.zapflick.ui.util.BatteryOptimization
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProgressScreen(
+    onPlay: (Long) -> Unit,
     onOpenBackgroundSetup: () -> Unit,
     viewModel: ProgressViewModel = hiltViewModel(),
 ) {
@@ -71,22 +73,25 @@ fun ProgressScreen(
                     text = stringResource(R.string.progress_waiting_wifi),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
             when (val current = state) {
                 ProgressUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                is ProgressUiState.Content -> if (current.rows.isEmpty()) {
+                is ProgressUiState.Content -> if (current.rows.isEmpty() && current.completed.isEmpty()) {
                     EmptyProgress(onHowTo = { showHowTo = true })
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        item(key = "bulk") {
+                        if (current.rows.isNotEmpty()) item(key = "transfers") {
+                            Text(stringResource(R.string.transfers), style = MaterialTheme.typography.titleMedium)
+                        }
+                        if (current.hasActive || current.hasStopped) item(key = "bulk") {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                                 if (current.hasActive) {
                                     OutlinedButton(onClick = viewModel::pauseAll, modifier = Modifier.weight(1f)) {
@@ -110,6 +115,14 @@ fun ProgressScreen(
                                 onOpen = {},
                             )
                         }
+                        if (current.completed.isNotEmpty()) {
+                            item(key = "completed") {
+                                Text(stringResource(R.string.completed_files), style = MaterialTheme.typography.titleMedium)
+                            }
+                            items(current.completed, key = { it.item.id }) { row ->
+                                SavedRow(row.item, onPlay)
+                            }
+                        }
                     }
                 }
             }
@@ -121,8 +134,8 @@ fun ProgressScreen(
 @Composable
 private fun StabilityBanner(onClick: () -> Unit) {
     Surface(
-        color = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -152,10 +165,15 @@ private fun EmptyProgress(onHowTo: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         Text(
-            text = stringResource(R.string.progress_empty),
+            text = stringResource(R.string.downloads_empty_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
+        )
+        Text(
+            text = stringResource(R.string.downloads_empty_body),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyMedium,
         )
         FilledTonalButton(onClick = onHowTo) { Text(stringResource(R.string.how_to_download)) }
     }

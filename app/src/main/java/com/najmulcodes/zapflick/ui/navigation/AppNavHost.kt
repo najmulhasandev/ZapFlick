@@ -1,6 +1,19 @@
 package com.najmulcodes.zapflick.ui.navigation
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
@@ -52,15 +65,16 @@ object Routes {
     fun player(id: Long) = "player/$id"
 }
 
-/** The four bottom-bar buttons. Browse and Home both live on the Tab route; the active tab decides which is lit. */
+/** The five bottom-bar buttons. Browse and Home both live on the Tab route; the active tab decides which is lit. */
 private enum class BarItem(val label: Int, @DrawableRes val icon: Int) {
     BROWSE(R.string.nav_tab, R.drawable.ic_nav_browse),
     HOME(R.string.nav_home, R.drawable.ic_nav_home),
     DOWNLOADS(R.string.nav_progress, R.drawable.ic_nav_downloads),
     LIBRARY(R.string.nav_finished, R.drawable.ic_nav_library),
+    SETTINGS(R.string.nav_settings, R.drawable.ic_nav_settings),
 }
 
-private val BAR_ROUTES = setOf(Routes.TAB, Routes.PROGRESS, Routes.FINISHED)
+private val BAR_ROUTES = setOf(Routes.TAB, Routes.PROGRESS, Routes.FINISHED, Routes.SETTINGS)
 
 /** Opens a bottom-bar destination, keeping its own back stack so returning to it restores where you were. */
 private fun NavHostController.switchTo(route: String) {
@@ -105,14 +119,28 @@ fun AppNavHost(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             AnimatedVisibility(visible = !fullscreenVideo && !typingAddress && current in BAR_ROUTES) {
-                NavigationBar {
+                Surface(
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                NavigationBar(containerColor = Color.Transparent, windowInsets = WindowInsets(0, 0, 0, 0)) {
                     BarItem.values().forEach { item ->
                         NavigationBarItem(
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                            ),
                             selected = when (item) {
                                 BarItem.BROWSE -> current == Routes.TAB && !onStartPage
                                 BarItem.HOME -> current == Routes.TAB && onStartPage
                                 BarItem.DOWNLOADS -> current == Routes.PROGRESS
                                 BarItem.LIBRARY -> current == Routes.FINISHED
+                                BarItem.SETTINGS -> current == Routes.SETTINGS
                             },
                             onClick = {
                                 when (item) {
@@ -126,6 +154,7 @@ fun AppNavHost(
                                     }
                                     BarItem.DOWNLOADS -> navController.switchTo(Routes.PROGRESS)
                                     BarItem.LIBRARY -> navController.switchTo(Routes.FINISHED)
+                                    BarItem.SETTINGS -> navController.switchTo(Routes.SETTINGS)
                                 }
                             },
                             icon = {
@@ -137,9 +166,12 @@ fun AppNavHost(
                                     Icon(painterResource(item.icon), contentDescription = null)
                                 }
                             },
-                            label = { Text(stringResource(item.label)) },
+                            label = {
+                                Text(stringResource(item.label), fontSize = 12.sp, letterSpacing = 0.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            },
                         )
                     }
+                }
                 }
             }
         },
@@ -147,13 +179,18 @@ fun AppNavHost(
         NavHost(
             navController = navController,
             startDestination = Routes.TAB,
+            enterTransition = { fadeIn(tween(200)) },
+            exitTransition = { fadeOut(tween(180)) },
             modifier = Modifier.padding(padding),
         ) {
             composable(Routes.TAB) {
                 TabScreen(
                     incomingShare = incomingShare,
                     onShareConsumed = onShareConsumed,
-                    onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+                    onOpenLibrary = { navController.switchTo(Routes.FINISHED) },
+                    onOpenVault = { navController.navigate(Routes.PRIVATE) { launchSingleTop = true } },
+                    onPlay = { navController.navigate(Routes.player(it)) },
+                    onOpenSettings = { navController.switchTo(Routes.SETTINGS) },
                     onOpenProgress = { navController.switchTo(Routes.PROGRESS) },
                     onFullscreenChange = { fullscreenVideo = it },
                     onTypingChange = { typingAddress = it },
@@ -167,7 +204,10 @@ fun AppNavHost(
                 )
             }
             composable(Routes.PROGRESS) {
-                ProgressScreen(onOpenBackgroundSetup = { navController.navigate(Routes.BACKGROUND) { launchSingleTop = true } })
+                ProgressScreen(
+                    onPlay = { navController.navigate(Routes.player(it)) },
+                    onOpenBackgroundSetup = { navController.navigate(Routes.BACKGROUND) { launchSingleTop = true } },
+                )
             }
             composable(Routes.FINISHED) {
                 FinishedScreen(
@@ -184,7 +224,7 @@ fun AppNavHost(
             composable(Routes.BACKGROUND) {
                 BackgroundSetupScreen(onBack = { navController.popBackStack() })
             }
-            composable(Routes.PRIVATE) {
+            composable(Routes.PRIVATE, exitTransition = { ExitTransition.None }, popExitTransition = { ExitTransition.None }) {
                 PrivateFolderScreen(
                     secureScreens = secureScreens,
                     onBack = { navController.popBackStack() },
@@ -193,6 +233,8 @@ fun AppNavHost(
             }
             composable(
                 route = Routes.PLAYER,
+                exitTransition = { ExitTransition.None },
+                popExitTransition = { ExitTransition.None },
                 arguments = listOf(navArgument("id") { type = NavType.LongType }),
             ) { _: NavBackStackEntry ->
                 PlayerScreen(

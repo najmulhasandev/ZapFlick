@@ -1,5 +1,10 @@
 package com.najmulcodes.zapflick.ui.security
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
@@ -60,7 +65,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.najmulcodes.zapflick.R
 import com.najmulcodes.zapflick.domain.model.DownloadItem
-import com.najmulcodes.zapflick.ui.util.label
+import com.najmulcodes.zapflick.ui.finished.mediaDetails
+import com.najmulcodes.zapflick.ui.finished.FolderRow
+import com.najmulcodes.zapflick.ui.finished.LibraryFolder
 
 private tailrec fun Context.fragmentActivity(): FragmentActivity? = when (this) {
     is FragmentActivity -> this
@@ -103,12 +110,24 @@ fun PrivateFolderScreen(
         }
     }
 
+    // Remove private content synchronously on lock. Only animate the incoming surface.
+    val unlocked = pin.mode == PinUiState.Mode.Unlocked
+    val reveal = remember(unlocked) { Animatable(0f) }
+    LaunchedEffect(unlocked) {
+        if (!unlocked) confirmDelete = null
+        reveal.animateTo(1f, tween(200))
+    }
+    val entrance = Modifier.graphicsLayer {
+        alpha = reveal.value
+        translationY = (1f - reveal.value) * 10.dp.toPx()
+    }
     when (pin.mode) {
         PinUiState.Mode.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
         PinUiState.Mode.Unlocked -> {
             Scaffold(
+                modifier = entrance,
                 topBar = {
                     TopAppBar(
                         title = { Text(stringResource(R.string.private_title)) },
@@ -136,9 +155,11 @@ fun PrivateFolderScreen(
                         )
                     }
                 } else {
+                    var collection by remember { mutableStateOf(LibraryFolder.ALL) }
+                    val visible = remember(items, collection) { items.filter(collection::contains) }
                     LazyColumn(
                         modifier = Modifier.padding(padding).fillMaxSize(),
-                        contentPadding = PaddingValues(12.dp),
+                        contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item(key = "note") {
@@ -148,7 +169,11 @@ fun PrivateFolderScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        items(items, key = { it.id }) { item ->
+                        item(key = "collections") {
+                            FolderRow(items, collection, onSelect = { collection = it })
+                        }
+                        if (visible.isEmpty()) item { Text(stringResource(R.string.library_none)) }
+                        items(visible, key = { it.id }) { item ->
                             PrivateRow(
                                 item = item,
                                 onPlay = { onPlay(item.id) },
@@ -164,6 +189,7 @@ fun PrivateFolderScreen(
             BackHandler(onBack = onBack)
             val biometricAction = rememberBiometricAction(enabled = pin.biometricEnabled, onSuccess = viewModel::unlockWithBiometric)
             PinScreen(
+                modifier = entrance,
                 state = pin,
                 onDigit = viewModel::press,
                 onBackspace = viewModel::backspace,
@@ -172,7 +198,7 @@ fun PrivateFolderScreen(
         }
     }
 
-    confirmDelete?.let { item ->
+    if (unlocked) confirmDelete?.let { item ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text(pluralStringResource(R.plurals.finished_delete_title, 1, 1)) },
@@ -219,6 +245,7 @@ private fun rememberBiometricAction(enabled: Boolean, onSuccess: () -> Unit): ((
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PrivateRow(item: DownloadItem, onPlay: () -> Unit, onRestore: () -> Unit, onDelete: () -> Unit) {
     Card(
@@ -243,10 +270,10 @@ private fun PrivateRow(item: DownloadItem, onPlay: () -> Unit, onRestore: () -> 
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(item.selection.label(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(item.mediaDetails(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onPlay) { Text(stringResource(R.string.action_play)) }
                 TextButton(onClick = onRestore) { Text(stringResource(R.string.private_restore)) }
                 TextButton(onClick = onDelete) { Text(stringResource(R.string.action_delete)) }

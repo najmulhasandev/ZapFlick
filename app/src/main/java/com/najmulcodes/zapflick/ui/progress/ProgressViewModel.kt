@@ -19,7 +19,7 @@ import javax.inject.Inject
 sealed interface ProgressUiState {
     data object Loading : ProgressUiState
 
-    data class Content(val rows: List<DownloadRow>) : ProgressUiState {
+    data class Content(val rows: List<DownloadRow>, val completed: List<DownloadRow>) : ProgressUiState {
         val hasActive: Boolean get() = rows.any { it.item.status.isActive }
         val hasStopped: Boolean get() = rows.any { it.item.status == DownloadStatus.FAILED || it.item.status == DownloadStatus.CANCELLED }
     }
@@ -32,8 +32,8 @@ class ProgressViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiState: StateFlow<ProgressUiState> = queue.downloads
-        .map<List<DownloadRow>, ProgressUiState> { ProgressUiState.Content(DownloadLists.inProgress(it)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ProgressUiState.Loading)
+        .map<List<DownloadRow>, ProgressUiState> { ProgressUiState.Content(DownloadLists.inProgress(it), DownloadLists.finished(it)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(0, 0), ProgressUiState.Loading)
 
     /** True while Wi-Fi only is holding downloads back and something is waiting. */
     val waitingForWifi: StateFlow<Boolean> = combine(gate.blocked, uiState) { blocked, state ->

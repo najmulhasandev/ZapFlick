@@ -18,7 +18,7 @@ class FailureReportTest {
     @Test
     fun `an empty log says so and still names the versions`() {
         val text = FailureReport.build(emptyList(), "2026.09.01", "0.3.0")
-        assertTrue(text.contains("ZapFlick 0.3.0, yt-dlp 2026.09.01"))
+        assertTrue(text.contains("Noirframe 0.3.0, yt-dlp 2026.09.01"))
         assertTrue(text.contains("No failures recorded."))
     }
 
@@ -28,7 +28,7 @@ class FailureReportTest {
         assertTrue(text.contains("lookup -> site_blocked"))
         assertTrue(text.contains("https://example.com/v/1"))
         assertTrue(text.contains("HTTP Error 403: Blocked"))
-        assertTrue(text.startsWith("ZapFlick ?, yt-dlp ?"))
+        assertTrue(text.startsWith("Noirframe ?, yt-dlp ?"))
     }
 
     @Test

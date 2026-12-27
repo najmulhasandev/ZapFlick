@@ -1,4 +1,6 @@
-# ZapFlick
+# Noirframe
+
+**Media, on your terms.**
 
 A personal-use Android video downloader built on [yt-dlp](https://github.com/yt-dlp/yt-dlp), with a built-in browser and a PDF/HTML viewer.
 
@@ -6,10 +8,11 @@ Android 8.0+ · Kotlin · Jetpack Compose · GPL-3.0 · Version 0.3.0 · Sideloa
 
 ## Features
 
+- **Home:** device storage, recently saved files and shortcuts to Library and Private Vault
 - **Browse:** up to 20 tabs, favorite sites, ad blocking, desktop mode and fullscreen video
 - **Downloads:** a background queue with pause, resume, retry and a Wi-Fi only mode
-- **Library:** list or grid view, multi-select and storage usage
-- **Private folder:** PIN or biometric lock. It hides files but does **not** encrypt them
+- **Library:** search, sorting, media filters, list or grid view, multi-select and storage usage
+- **Private Vault:** PIN or biometric lock. It hides files but does **not** encrypt them
 - **Viewer:** opens PDF and HTML files from other apps, with scripts and network access off by default for HTML
 - **Always current:** update yt-dlp from Settings without reinstalling the app
 

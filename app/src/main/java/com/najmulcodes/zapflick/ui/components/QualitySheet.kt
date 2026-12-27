@@ -12,7 +12,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.najmulcodes.zapflick.ui.components.NoirframeSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -36,7 +36,7 @@ fun QualitySheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val options = QualityOptions.from((formats as? FormatsState.Loaded)?.formats)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    NoirframeSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())

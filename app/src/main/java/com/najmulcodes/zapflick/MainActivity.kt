@@ -4,7 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -38,7 +38,7 @@ class MainActivity : FragmentActivity() {
             openProgress = intent?.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false) == true
         }
         setContent {
-            val settings by settingsRepository.settings.collectAsState()
+            val settings by settingsRepository.settings.collectAsStateWithLifecycle()
             val dark = when (settings.theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.DARK -> true

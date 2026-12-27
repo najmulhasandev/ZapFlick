@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+  <path android:name="monogram" android:fillAlpha="0" android:fillColor="#FFEDEDF2" android:fillType="evenOdd" android:pathData="M97.75 100.25 L112.75 90.25 L165.25 129 L165.25 104 L190.25 90.25 L190.25 182.75 L165.25 197.75 L112.75 186.5 L97.75 195.25 Z M127.75 127.75 L127.75 174 L159 151.5 Z" />
+</vector>

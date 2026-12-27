@@ -1,5 +1,6 @@
 package com.najmulcodes.zapflick.domain.library
 
+import com.najmulcodes.zapflick.domain.model.DownloadItem
 import com.najmulcodes.zapflick.domain.model.DownloadRow
 import com.najmulcodes.zapflick.domain.model.DownloadStatus
 
@@ -12,6 +13,17 @@ object DownloadLists {
     /** Finished: completed downloads that are not in the private folder. */
     fun finished(rows: List<DownloadRow>): List<DownloadRow> =
         rows.filter { it.item.status == DownloadStatus.COMPLETED && !it.item.isPrivate }
+
+    /** Search public files only. Preserve the queue's newest-first order by default. */
+    fun search(files: List<DownloadItem>, query: String, alphabetical: Boolean): List<DownloadItem> {
+        val term = query.trim()
+        val matches = files.filter {
+            !it.isPrivate && it.status == DownloadStatus.COMPLETED &&
+                (it.title.contains(term, ignoreCase = true) ||
+                    it.saved?.displayName?.contains(term, ignoreCase = true) == true)
+        }
+        return if (alphabetical) matches.sortedBy { it.title.lowercase() } else matches
+    }
 
     fun privateItems(rows: List<DownloadRow>): List<DownloadRow> =
         rows.filter { it.item.status == DownloadStatus.COMPLETED && it.item.isPrivate }

@@ -1,5 +1,18 @@
 package com.najmulcodes.zapflick.ui.security
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import com.najmulcodes.zapflick.ui.theme.pressFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,15 +63,18 @@ fun PinScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 32.dp, vertical = 24.dp),
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier.padding(top = 48.dp),
+            modifier = Modifier.padding(top = 8.dp),
         ) {
+            Image(painterResource(R.drawable.vault_shield), contentDescription = null, modifier = Modifier.size(96.dp))
             Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
             Dots(filled = state.entry.digits.length)
             Text(
@@ -107,9 +123,12 @@ private fun Dots(filled: Int) {
     ) {
         repeat(PinPolicy.PIN_LENGTH) { index ->
             val on = index < filled
+            val diameter by animateDpAsState(if (on) 16.dp else 10.dp, tween(100), label = "mask")
             Box(
                 modifier = Modifier
                     .size(18.dp)
+                    .wrapContentSize()
+                    .size(diameter)
                     .clip(CircleShape)
                     .then(
                         if (on) Modifier.background(MaterialTheme.colorScheme.primary)
@@ -125,27 +144,30 @@ private fun Keypad(enabled: Boolean, onDigit: (Char) -> Unit, onBackspace: () ->
     val rows = listOf("123", "456", "789")
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         rows.forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 row.forEach { digit -> Key(label = digit.toString(), enabled = enabled) { onDigit(digit) } }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Box(modifier = Modifier.size(72.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(modifier = Modifier.size(64.dp))
             Key(label = "0", enabled = enabled) { onDigit('0') }
             val backspaceLabel = stringResource(R.string.pin_backspace)
-            Key(label = stringResource(R.string.pin_backspace_glyph), enabled = true, description = backspaceLabel, onClick = onBackspace)
+            Key(label = stringResource(R.string.pin_backspace_glyph), enabled = enabled, description = backspaceLabel, onClick = onBackspace)
         }
     }
 }
 
 @Composable
 private fun Key(label: String, enabled: Boolean, description: String? = null, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
-            .size(72.dp)
+            .size(64.dp)
+            .pressFeedback(source)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(interactionSource = source, indication = LocalIndication.current, enabled = enabled, onClick = onClick)
             .semantics { if (description != null) contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

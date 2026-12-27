@@ -1,5 +1,8 @@
 package com.najmulcodes.zapflick.ui.downloads
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,13 +66,13 @@ internal fun DownloadCard(
     }
     val statusColor = when (item.status) {
         DownloadStatus.FAILED -> MaterialTheme.colorScheme.error
-        DownloadStatus.COMPLETED -> MaterialTheme.colorScheme.primary
+        DownloadStatus.COMPLETED -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(
@@ -111,7 +114,8 @@ internal fun DownloadCard(
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 } else {
                     val fraction = (progress.percent / 100f).coerceIn(0f, 1f)
-                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                    val animated = animateFloatAsState(fraction, tween(200), label = "transfer")
+                    LinearProgressIndicator(progress = { animated.value }, modifier = Modifier.fillMaxWidth().height(6.dp))
                 }
             }
 

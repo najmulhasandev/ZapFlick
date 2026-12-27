@@ -62,9 +62,9 @@ fun AddressField(
                 editing = true
                 onFocusChange(true)
             },
-            modifier = modifier.height(44.dp),
+            modifier = modifier.height(48.dp),
             shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp),
@@ -112,7 +112,7 @@ fun AddressField(
                 }
             },
         singleLine = true,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
         placeholder = { Text(stringResource(R.string.browser_address_hint)) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = { onGo() }),
